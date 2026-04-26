@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adithi's Celebration — May 24th</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --gold: #d4a017;
+    --gold-light: #e8b830;
+    --gold-pale: #CEB888;
+    --black: #0a0a0a;
+    --dark: #111;
+    --border: #1e1e1e;
+    --muted: #555;
+    --dimmed: #333;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    font-family: 'Inter', sans-serif;
+    overflow-x: hidden;
+    min-height: 100vh;
+    color: #fff;
+  }
+
+  /* ── CANVAS BG ── */
+  #bgCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── PARTICLES ── */
+  #particles {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    animation: floatUp linear infinite;
+    opacity: 0;
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(100vh) rotate(0deg) scale(0); opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 0.7; }
+    100% { transform: translateY(-10vh) rotate(360deg) scale(1); opacity: 0; }
+  }
+
+  /* ── SCANLINE ── */
+  .scanline {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(212,160,23,0.012) 2px,
+      rgba(212,160,23,0.012) 4px
+    );
+  }
+
+  /* ── CORNER ACCENTS ── */
+  .corner {
+    position: fixed;
+    width: 44px; height: 44px;
+    z-index: 10;
+    animation: cornerGlow 2.5s ease-in-out infinite alternate;
+  }
+  .corner-tl { top: 18px; left: 18px; border-top: 1px solid var(--gold); border-left: 1px solid var(--gold); }
+  .corner-tr { top: 18px; right: 18px; border-top: 1px solid var(--gold); border-right: 1px solid var(--gold); animation-delay: 0.6s; }
+  .corner-bl { bottom: 18px; left: 18px; border-bottom: 1px solid var(--gold); border-left: 1px solid var(--gold); animation-delay: 1.2s; }
+  .corner-br { bottom: 18px; right: 18px; border-bottom: 1px solid var(--gold); border-right: 1px solid var(--gold); animation-delay: 1.8s; }
+  @keyframes cornerGlow { from { opacity: 0.25; } to { opacity: 1; } }
+
+  /* ── LAYOUT ── */
+  .page {
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 24px 80px;
+    gap: 0;
+  }
+
+  /* ── GOLD DIVIDER ── */
+  .gold-line {
+    width: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 1.2rem auto;
+    animation: expandLine 1.4s ease forwards;
+    animation-play-state: paused;
+  }
+  .gold-line.visible { animation-play-state: running; }
+  @keyframes expandLine { to { width: min(320px, 80vw); } }
+
+  /* ── QUESTION SECTION ── */
+  .question-section {
+    text-align: center;
+    margin-bottom: 2rem;
+    z-index: 2;
+  }
+  .question-label {
+    color: var(--gold);
+    font-size: 11px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-bottom: 1.2rem;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.3s;
+  }
+  .question-list { list-style: none; }
+  .question-list li {
+    color: var(--muted);
+    font-size: clamp(12px, 2.5vw, 14px);
+    padding: 5px 0;
+    opacity: 0;
+    transform: translateX(-28px);
+    font-style: italic;
+    letter-spacing: 0.3px;
+  }
+  .question-list li.active { animation: slideInGlow 0.7s ease forwards; }
+  .question-list li.highlight { color: var(--gold); font-style: normal; font-weight: 500; }
+  @keyframes slideInGlow {
+    0%   { opacity: 0; transform: translateX(-28px); }
+    65%  { opacity: 1; transform: translateX(3px); }
+    100% { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ── ANSWER SECTION ── */
+  .answer-section {
+    z-index: 2;
+    text-align: center;
+    width: 100%;
+    max-width: 560px;
+    opacity: 0;
+    animation: fadeUp 1s ease forwards 3.6s;
+  }
+  .but-text {
+    color: var(--gold);
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(15px, 3vw, 18px);
+    font-weight: 700;
+    margin-bottom: 5px;
+    letter-spacing: 0.5px;
+  }
+  .most-asked {
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 2.2rem;
+  }
+
+  /* ── NAME ── */
+  .name-wrap { position: relative; margin-bottom: 0.4rem; }
+  .name-hero {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(64px, 18vw, 100px);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 8px;
+    display: inline-block;
+    color: transparent;
+    -webkit-text-stroke: 1.5px var(--gold);
+    animation: fillName 2.2s ease forwards 5s;
+    position: relative;
+  }
+  .name-hero::before, .name-hero::after {
+    content: 'ADITHI';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    font-family: 'Playfair Display', serif;
+    font-size: inherit;
+    font-weight: 900;
+    letter-spacing: 8px;
+    color: transparent;
+  }
+  .name-hero::before { animation: glitch1 5s infinite 7.5s; color: rgba(212,160,23,0.18); clip-path: polygon(0 18%, 100% 18%, 100% 42%, 0 42%); }
+  .name-hero::after  { animation: glitch2 5s infinite 7.8s; color: rgba(255,255,255,0.07); clip-path: polygon(0 58%, 100% 58%, 100% 78%, 0 78%); }
+  @keyframes fillName {
+    0%   { color: transparent; -webkit-text-stroke: 1.5px var(--gold); filter: blur(0); }
+    30%  { color: rgba(212,160,23,0.25); filter: blur(3px); text-shadow: 0 0 60px var(--gold), 0 0 120px rgba(212,160,23,0.4); }
+    70%  { color: rgba(212,160,23,0.85); filter: blur(0.5px); text-shadow: 0 0 40px rgba(212,160,23,0.5); }
+    100% { color: var(--gold); -webkit-text-stroke: 0px transparent; filter: blur(0); text-shadow: 0 0 60px rgba(212,160,23,0.18); }
+  }
+  @keyframes glitch1 { 0%,93%,100% { transform: translate(0); } 94% { transform: translate(-5px, 1px); } 96% { transform: translate(5px, -1px); } 98% { transform: translate(-2px, 2px); } }
+  @keyframes glitch2 { 0%,93%,100% { transform: translate(0); } 94% { transform: translate(5px, -1px); } 96% { transform: translate(-5px, 1px); } 98% { transform: translate(2px, -2px); } }
+
+  .name-underline {
+    width: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 0.5rem auto 0;
+    animation: expandLine 1.2s ease forwards 6.8s;
+  }
+
+  /* ── BURST RINGS ── */
+  .ring {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    border: 1px solid var(--gold);
+    transform: translate(-50%, -50%) scale(0);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ring.pop { animation: ringBurst 1.2s ease-out forwards; }
+  @keyframes ringBurst {
+    0%   { transform: translate(-50%,-50%) scale(0); opacity: 0.9; }
+    100% { transform: translate(-50%,-50%) scale(22); opacity: 0; }
+  }
+
+  /* ── PILLARS ── */
+  .pillars {
+    display: flex;
+    gap: 0;
+    margin-top: 2.2rem;
+    width: 100%;
+    max-width: 500px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 7.2s;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .pillar {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.4rem 0.5rem;
+    position: relative;
+  }
+  .pillar:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 15%;
+    height: 70%; width: 1px;
+    background: linear-gradient(to bottom, transparent, #2a2a2a, transparent);
+  }
+  .pillar-icon {
+    width: 32px; height: 32px;
+    border: 1px solid #2a2a2a;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 12px;
+    font-size: 14px;
+    animation: iconPulse 3s ease-in-out infinite;
+  }
+  .pillar:nth-child(1) .pillar-icon { animation-delay: 0s; }
+  .pillar:nth-child(2) .pillar-icon { animation-delay: 1s; }
+  .pillar:nth-child(3) .pillar-icon { animation-delay: 2s; }
+  @keyframes iconPulse {
+    0%,100% { border-color: #2a2a2a; box-shadow: none; }
+    50%      { border-color: var(--gold); box-shadow: 0 0 10px rgba(212,160,23,0.25); }
+  }
+  .pillar-number {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(34px, 7vw, 44px);
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1;
+  }
+  .pillar-unit { font-size: 9px; letter-spacing: 3px; color: #444; text-transform: uppercase; margin-top: 4px; }
+  .pillar-label { font-size: 10px; color: #666; margin-top: 10px; line-height: 1.5; text-align: center; }
+
+  /* ── MILESTONE TRACK ── */
+  .milestone-bar {
+    width: 100%;
+    max-width: 480px;
+    margin: 2.2rem auto 0;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 7.8s;
+  }
+  .milestone-track {
+    display: flex;
+    align-items: flex-start;
+    position: relative;
+  }
+  .milestone-track::before {
+    content: '';
+    position: absolute;
+    top: 9px; left: 10%; right: 10%;
+    height: 1px;
+    background: linear-gradient(90deg, var(--gold), #333, var(--gold));
+    z-index: 0;
+  }
+  .milestone-step { flex: 1; display: flex; flex-direction: column; align-items: center; z-index: 1; }
+  .milestone-dot {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    border: 1px solid var(--gold);
+    background: var(--black);
+    margin: 0 auto 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .milestone-dot.done { background: var(--gold); }
+  .milestone-dot.done::after { content: ''; width: 6px; height: 6px; background: var(--black); border-radius: 50%; }
+  .milestone-dot.next { border-style: dashed; animation: dotSpin 4s linear infinite; }
+  @keyframes dotSpin { to { transform: rotate(360deg); } }
+  .milestone-year { font-size: 10px; color: var(--gold); letter-spacing: 1px; font-weight: 600; }
+  .milestone-desc { font-size: 9px; color: var(--muted); margin-top: 3px; line-height: 1.4; text-align: center; }
+
+  /* ── DATE BLOCK ── */
+  .date-block {
+    text-align: center;
+    z-index: 2;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 8.4s;
+    margin: 2.2rem 0;
+  }
+  .date-big {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(38px, 9vw, 58px);
+    font-weight: 700;
+    color: #fff;
+    line-height: 1;
+    animation: datePulse 3s ease-in-out infinite 9s;
+  }
+  @keyframes datePulse { 0%,100% { text-shadow: none; } 50% { text-shadow: 0 0 30px rgba(255,255,255,0.15); } }
+  .date-sub { color: var(--muted); font-size: 12px; letter-spacing: 5px; margin-top: 8px; text-transform: uppercase; }
+
+  /* ── DRESS CODE ── */
+  .dress-block {
+    z-index: 2;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 9s;
+    border: 1px solid var(--border);
+    border-top: 2px solid var(--gold);
+    padding: 1.6rem 2.5rem;
+    max-width: 380px;
+    width: 100%;
+    margin-bottom: 2.2rem;
+    background: rgba(212,160,23,0.025);
+    position: relative;
+  }
+  .dress-block::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity: 0.3;
+  }
+  .dress-title { color: var(--gold); font-size: 10px; letter-spacing: 5px; text-transform: uppercase; margin-bottom: 1.2rem; text-align: center; }
+  .dress-row { display: flex; gap: 0; }
+  .dress-col { flex: 1; text-align: center; padding: 0 0.5rem; }
+  .dress-col:not(:last-child) { border-right: 1px solid var(--border); }
+  .dress-icon {
+    width: 34px; height: 34px;
+    margin: 0 auto 10px;
+    border: 1px solid #333;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+  .dress-label { color: #fff; font-size: 12px; font-weight: 500; letter-spacing: 1px; }
+  .dress-desc { color: #555; font-size: 11px; margin-top: 5px; line-height: 1.5; }
+
+  /* ── CTA ── */
+  .cta-block {
+    z-index: 2;
+    opacity: 0;
+    animation: fadeUp 1s ease forwards 9.6s;
+    text-align: center;
+  }
+  .cta-main {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(20px, 5vw, 32px);
+    color: #fff;
+    font-weight: 700;
+    margin-bottom: 10px;
+    line-height: 1.3;
+  }
+  .cta-sub { color: #555; font-size: 12px; letter-spacing: 3px; }
+
+  .dj-line {
+    color: var(--gold);
+    font-size: 11px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-top: 1.4rem;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 10.2s;
+    z-index: 2;
+    position: relative;
+  }
+
+  .purdue-seal {
+    color: var(--gold-pale);
+    font-size: 10px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    margin-top: 2.8rem;
+    padding-top: 1.6rem;
+    border-top: 1px solid #161616;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 10.8s;
+    z-index: 2;
+    position: relative;
+    text-align: center;
+  }
+
+  /* ── DISCO ORBS ── */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: orbFloat ease-in-out infinite;
+    z-index: 0;
+  }
+  @keyframes orbFloat { 0%,100% { transform: translateY(0) scale(1); opacity: 0.05; } 50% { transform: translateY(-40px) scale(1.2); opacity: 0.1; } }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 480px) {
+    .corner { width: 28px; height: 28px; }
+    .pillars { max-width: 100%; }
+    .dress-block { padding: 1.2rem 1.5rem; }
+    .page { padding: 80px 20px 100px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<div id="particles"></div>
+<div class="scanline"></div>
+
+<div class="corner corner-tl"></div>
+<div class="corner corner-tr"></div>
+<div class="corner corner-bl"></div>
+<div class="corner corner-br"></div>
+
+<div class="orb" style="width:500px;height:500px;background:radial-gradient(circle,rgba(212,160,23,0.1),transparent 70%);top:-150px;right:-150px;animation-duration:7s;animation-delay:0s;"></div>
+<div class="orb" style="width:350px;height:350px;background:radial-gradient(circle,rgba(212,160,23,0.07),transparent 70%);bottom:-100px;left:-120px;animation-duration:9s;animation-delay:3s;"></div>
+
+<main class="page">
+
+  <!-- QUESTIONS -->
+  <div class="question-section">
+    <p class="question-label">The world keeps asking...</p>
+    <ul class="question-list" id="questions">
+      <li>Who will win the Iran war?</li>
+      <li>Who will win the Ukraine war?</li>
+      <li>Is Dhurandhar a real story?</li>
+      <li>Which university will Adithi join?</li>
+      <li>What is the next breakthrough in AI?</li>
+      <li>When will the stock market crash again?</li>
+      <li class="highlight">What will I do on May 24th?</li>
+    </ul>
+  </div>
+
+  <div class="gold-line" id="line1"></div>
+
+  <!-- ANSWER -->
+  <div class="answer-section">
+    <p class="but-text">But the most asked question...</p>
+    <p class="most-asked">...has finally been answered.</p>
+
+    <div class="name-wrap" id="nameWrap">
+      <div class="name-hero">ADITHI</div>
+      <div class="ring" id="ring1"></div>
+      <div class="ring" id="ring2"></div>
+      <div class="ring" id="ring3"></div>
+      <div class="name-underline"></div>
+    </div>
+
+    <div class="pillars">
+      <div class="pillar">
+        <div class="pillar-icon">&#9733;</div>
+        <div class="pillar-number">18</div>
+        <div class="pillar-unit">Years</div>
+        <div class="pillar-label">A legend comes of age</div>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">&#9670;</div>
+        <div class="pillar-number">'26</div>
+        <div class="pillar-unit">Graduate</div>
+        <div class="pillar-label">Class of 2026 — done &amp; dusted</div>
+      </div>
+      <div class="pillar">
+        <div class="pillar-icon">&#9775;</div>
+        <div class="pillar-number">1</div>
+        <div class="pillar-unit">Choice</div>
+        <div class="pillar-label">Purdue University — Boiler Up</div>
+      </div>
+    </div>
+
+    <div class="milestone-bar">
+      <div class="milestone-track">
+        <div class="milestone-step">
+          <div class="milestone-dot done"></div>
+          <div class="milestone-year">2008</div>
+          <div class="milestone-desc">Born to shine</div>
+        </div>
+        <div class="milestone-step">
+          <div class="milestone-dot done"></div>
+          <div class="milestone-year">2026</div>
+          <div class="milestone-desc">Graduated</div>
+        </div>
+        <div class="milestone-step">
+          <div class="milestone-dot done"></div>
+          <div class="milestone-year">May 24</div>
+          <div class="milestone-desc">Party time</div>
+        </div>
+        <div class="milestone-step">
+          <div class="milestone-dot next"></div>
+          <div class="milestone-year">Purdue</div>
+          <div class="milestone-desc">Next chapter</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="gold-line" id="line2" style="animation-delay:8s;"></div>
+
+  <!-- DATE -->
+  <div class="date-block">
+    <div class="date-big">May 24th</div>
+    <div class="date-sub">You are invited</div>
+  </div>
+
+  <!-- DRESS CODE -->
+  <div class="dress-block">
+    <div class="dress-title">Dress Code</div>
+    <div class="dress-row">
+      <div class="dress-col">
+        <div class="dress-icon">&#9792;</div>
+        <div class="dress-label">Ladies</div>
+        <div class="dress-desc">Black dress</div>
+      </div>
+      <div class="dress-col">
+        <div class="dress-icon">&#9794;</div>
+        <div class="dress-label">Gentlemen</div>
+        <div class="dress-desc">Black shirt &amp; blue jeans</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-block">
+    <div class="cta-main">Come step with me on the dance floor</div>
+    <div class="cta-sub">DJ sounds &nbsp;·&nbsp; Disco lights &nbsp;·&nbsp; Unforgettable night</div>
+  </div>
+
+  <p class="dj-line">&#9836; &nbsp; See you on May 24th &nbsp; &#9836;</p>
+
+  <p class="purdue-seal">Boiler Up! &nbsp;·&nbsp; Adithi is going to Purdue &nbsp;·&nbsp; Boiler Up!</p>
+
+</main>
+
+<script>
+  // Stagger questions
+  const qs = document.querySelectorAll('#questions li');
+  qs.forEach((q, i) => setTimeout(() => q.classList.add('active'), 500 + i * 380));
+
+  // Trigger gold lines
+  setTimeout(() => document.getElementById('line1').classList.add('visible'), 400);
+  setTimeout(() => document.getElementById('line2').classList.add('visible'), 8200);
+
+  // Ring bursts on name reveal
+  setTimeout(() => {
+    ['ring1','ring2','ring3'].forEach((id, i) => {
+      setTimeout(() => document.getElementById(id).classList.add('pop'), i * 250);
+    });
+  }, 6200);
+
+  // Gold particles
+  const pWrap = document.getElementById('particles');
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 4 + 1;
+    p.style.cssText = `
+      left:${Math.random()*100}%;
+      width:${size}px; height:${size}px;
+      animation-duration:${Math.random()*10+7}s;
+      animation-delay:${Math.random()*12}s;
+      background:${Math.random()>0.7 ? '#fff' : Math.random()>0.5 ? '#CEB888' : '#d4a017'};
+      border-radius:${Math.random()>0.6 ? '2px' : '50%'};
+    `;
+    pWrap.appendChild(p);
+  }
+
+  // Disco beam canvas
+  const canvas = document.getElementById('bgCanvas');
+  const ctx = canvas.getContext('2d');
+  let w, h, t = 0;
+  function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function beam(angle, alpha, width) {
+    ctx.save();
+    ctx.translate(w / 2, h * 0.25);
+    ctx.rotate(angle);
+    const g = ctx.createLinearGradient(0, 0, 0, h * 1.2);
+    g.addColorStop(0, `rgba(212,160,23,${alpha})`);
+    g.addColorStop(0.6, `rgba(212,160,23,${alpha * 0.4})`);
+    g.addColorStop(1, 'rgba(212,160,23,0)');
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-width, h * 1.2);
+    ctx.lineTo(width, h * 1.2);
+    ctx.closePath();
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function loop() {
+    ctx.clearRect(0, 0, w, h);
+    t += 0.007;
+    beam(Math.sin(t) * 0.65, 0.035, 70);
+    beam(Math.sin(t + 1.2) * 0.55 + 0.4, 0.025, 55);
+    beam(Math.cos(t * 0.8) * 0.7 - 0.35, 0.028, 60);
+    beam(Math.cos(t * 1.1 + 2) * 0.4 + 0.2, 0.018, 45);
+    requestAnimationFrame(loop);
+  }
+  loop();
+</script>
+</body>
+</html>
